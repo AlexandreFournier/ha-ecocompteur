@@ -16,8 +16,8 @@ A dockerized HTTP server that simulates the Ecocompteur API for testing and deve
 |----------|-------------|--------|
 | `/data.json` | General configuration and consumption data | JSON |
 | `/inst.json` | Real-time instantaneous data (updates dynamically) | JSON |
-| `/log1.csv` | Hourly statistics | CSV |
-| `/log2.csv` | Daily statistics | CSV |
+| `/log1.csv` | Daily statistics | CSV |
+| `/log2.csv` | Hourly statistics | CSV |
 
 ## Quick Start
 
