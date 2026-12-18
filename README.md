@@ -27,7 +27,15 @@ This integration creates the following sensor types:
 
 - **TIC Sensors** (Energy): Base, HC (off-peak), HP (peak), and tariff variants (Blue/White/Red)
 - **Power Sensors**: Real-time power consumption for 5 configurable circuits
+- **Circuit Energy Sensors**: The latest cumulative energy readings for the five
+  circuits, in kWh, read from `log2.csv` and usable in the Energy dashboard
 - **Pulse Counter Sensors**: Energy tracking for circuits 1-4 and additional utilities
+
+Circuit energy readings follow the device's hourly log and are refreshed at most
+every five minutes. Home Assistant records statistics from the time the sensors
+are added; earlier CSV history is not imported. If the log cannot be read, the
+circuit energy sensors become unavailable while instantaneous sensors continue
+to update. A device counter reset is treated as a new meter cycle.
 
 ## Requirements
 
