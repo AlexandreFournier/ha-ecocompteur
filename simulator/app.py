@@ -114,19 +114,12 @@ def log1_csv() -> Response:
 
 @app.route("/log2.csv")
 def log2_csv() -> Response:
-    """Serve additional statistics in CSV format."""
-    header = (
-        "Date,Circuit1_Total,Circuit2_Total,Circuit3_Total,"
-        "Circuit4_Total,Circuit5_Total,Water_Total,Gas_Total"
-    )
+    """Serve hourly statistics in the device's semicolon-separated format."""
     rows = [
-        "2026-02-01,3456.78,1234.56,567.89,234.56,890.12,123.45,45.67",
-        "2026-02-02,3478.90,1245.67,578.90,245.67,901.23,124.56,46.78",
-        "2026-02-03,3501.23,1256.78,589.01,256.78,912.34,125.67,47.89",
-        "2026-02-04,3523.45,1267.89,600.12,267.89,923.45,126.78,48.90",
-        "2026-02-05,3545.67,1278.90,611.23,278.90,934.56,127.89,49.01",
+        "1;2;26;0;2;0;0;10;0;20;0;30;0;40;0;50;0",
+        "1;2;26;1;2;0;0;11;0;21;0;31;0;41;0;51;0",
     ]
-    csv_data = header + "\n" + "\n".join(rows) + "\n"
+    csv_data = "\n".join(rows) + "\n"
     return Response(csv_data, mimetype="text/csv")
 
 
@@ -178,11 +171,11 @@ def index() -> str:
         </div>
         <div class="endpoint">
             <strong><a href="/log1.csv">/log1.csv</a></strong>
-            - Hourly statistics (CSV format)
+            - Daily statistics (CSV format)
         </div>
         <div class="endpoint">
             <strong><a href="/log2.csv">/log2.csv</a></strong>
-            - Daily statistics (CSV format)
+            - Hourly statistics (CSV format)
         </div>
     </body>
     </html>
