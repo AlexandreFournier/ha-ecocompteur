@@ -1,8 +1,12 @@
 """Helper functions for the Ecocompteur."""
 
+import csv
+import io
 import json
 import logging
+import math
 import re
+import time
 
 import httpx
 from homeassistant.core import HomeAssistant
@@ -20,6 +24,23 @@ class EcocompteurJSONDecodeError(Exception):
 
 
 STATUS_CODE_OK = 200
+CIRCUIT_LOG_COLUMNS = (7, 9, 11, 13, 15)
+
+
+def _parse_circuit_log(text: str) -> dict[str, float]:
+    """Read the latest circuit energy counters from the hourly log."""
+    rows = (row for row in csv.reader(io.StringIO(text), delimiter=";") if row)
+    last_row = None
+    for row in rows:
+        last_row = row
+    if last_row is None or len(last_row) <= CIRCUIT_LOG_COLUMNS[-1]:
+        msg = "The hourly circuit log has no complete row"
+        raise ValueError(msg)
+    values = [float(last_row[index]) for index in CIRCUIT_LOG_COLUMNS]
+    if any(not math.isfinite(value) or value < 0 for value in values):
+        msg = "The hourly circuit log contains invalid energy values"
+        raise ValueError(msg)
+    return {f"circuit{i}": value for i, value in enumerate(values, 1)}
 
 
 class Ecocompteur:
@@ -29,6 +50,10 @@ class Ecocompteur:
         """Initialize an Ecocompteur client."""
         self.hass = hass
         self.host = host
+        self._circuit_values: dict[str, float | None] = {
+            f"circuit{i}": None for i in range(1, 6)
+        }
+        self._circuit_next_refresh = 0.0
 
     async def _fetch(self, name: str) -> httpx.Response:
         uri = f"http://{self.host}/{name}"
@@ -208,6 +233,9 @@ class Ecocompteur:
             if disabled:
                 label = "N/A"
             ret["inputs"].append({"label": label, "type": stype, "disabled": disabled})
+        for i in range(1, 6):
+            label = f"{j[f'label_entree{i}'].strip()} énergie"
+            ret["inputs"].append({"label": label, "type": 0, "disabled": False})
         return ret
 
     async def fetch_inst(self) -> dict:
@@ -239,7 +267,18 @@ class Ecocompteur:
         }
         """
         r = await self._fetch("inst.json")
-        return r.json()
+        values = r.json()
+        now = time.monotonic()
+        if now >= self._circuit_next_refresh:
+            try:
+                self._circuit_values = _parse_circuit_log(await self.fetch_log2())
+            except (EcocompteurApiError, csv.Error, ValueError) as err:
+                _LOGGER.warning("Unable to read circuit energy from log2.csv: %s", err)
+                self._circuit_values = {f"circuit{i}": None for i in range(1, 6)}
+                self._circuit_next_refresh = now + 60
+            else:
+                self._circuit_next_refresh = now + 300
+        return {**values, **self._circuit_values}
 
     async def fetch_log1(self) -> str:
         """Fetch Ecocompteur statistics."""
