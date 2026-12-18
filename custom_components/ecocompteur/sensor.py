@@ -192,6 +192,16 @@ SENSORS: tuple[EcocompteurSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.GAS,
         native_unit_of_measurement=UnitOfVolume.CUBIC_METERS,
     ),
+    *(
+        EcocompteurSensorEntityDescription(
+            key=f"circuit{i}",
+            config_idx=10 + i,
+            state_class=SensorStateClass.TOTAL_INCREASING,
+            device_class=SensorDeviceClass.ENERGY,
+            native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        )
+        for i in range(1, 6)
+    ),
 )
 
 
@@ -293,6 +303,8 @@ class EcocompteurSensor(CoordinatorEntity, SensorEntity):
             key = self.entity_description.key
             values = self._coordinator.data["values"]
             self._attr_native_value = values[key]
+            if key.startswith("circuit"):
+                self._attr_available = self._attr_native_value is not None
         else:
             self._attr_native_value = None
 
