@@ -37,6 +37,13 @@ class EcocompteurSensorEntityDescription(SensorEntityDescription):
     """Represent the ecocompteur sensor entity description."""
 
     config_idx: int
+    value_key: str | None = None
+    name_suffix: str = ""
+
+
+# Pulse inputs C1/C2: (index in config["inputs"], key in inst.json)
+PULSE_INPUTS = ((5, "data6"), (6, "data7"))
+TYPE_IMP_GAS = 0
 
 
 TIC_SENSORS: tuple[SensorEntityDescription, ...] = (
@@ -151,20 +158,6 @@ SENSORS: tuple[EcocompteurSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfPower.WATT,
     ),
     EcocompteurSensorEntityDescription(
-        key="data6",
-        config_idx=5,
-        state_class=SensorStateClass.TOTAL_INCREASING,
-        device_class=SensorDeviceClass.WATER,
-        native_unit_of_measurement=UnitOfVolume.CUBIC_METERS,
-    ),
-    EcocompteurSensorEntityDescription(
-        key="data7",
-        config_idx=6,
-        state_class=SensorStateClass.TOTAL_INCREASING,
-        device_class=SensorDeviceClass.WATER,
-        native_unit_of_measurement=UnitOfVolume.CUBIC_METERS,
-    ),
-    EcocompteurSensorEntityDescription(
         key="CIR1_Nrj",
         config_idx=7,
         state_class=SensorStateClass.TOTAL_INCREASING,
@@ -205,6 +198,47 @@ SENSORS: tuple[EcocompteurSensorEntityDescription, ...] = (
 )
 
 
+def _pulse_sensor_descriptions(
+    inputs: list[dict],
+) -> list[EcocompteurSensorEntityDescription]:
+    """Describe the C1/C2 pulse sensors from the input type set on the device."""
+    descriptions = []
+    for config_idx, key in PULSE_INPUTS:
+        if inputs[config_idx]["type"] == TYPE_IMP_GAS:
+            # The device converts gas to energy: dataN is in kWh, dataNm3 in m³
+            descriptions.append(
+                EcocompteurSensorEntityDescription(
+                    key=key,
+                    config_idx=config_idx,
+                    state_class=SensorStateClass.TOTAL_INCREASING,
+                    device_class=SensorDeviceClass.ENERGY,
+                    native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+                )
+            )
+            descriptions.append(
+                EcocompteurSensorEntityDescription(
+                    key=f"{key}_gas",
+                    config_idx=config_idx,
+                    value_key=f"{key}m3",
+                    name_suffix=" volume",
+                    state_class=SensorStateClass.TOTAL_INCREASING,
+                    device_class=SensorDeviceClass.GAS,
+                    native_unit_of_measurement=UnitOfVolume.CUBIC_METERS,
+                )
+            )
+        else:
+            descriptions.append(
+                EcocompteurSensorEntityDescription(
+                    key=key,
+                    config_idx=config_idx,
+                    state_class=SensorStateClass.TOTAL_INCREASING,
+                    device_class=SensorDeviceClass.WATER,
+                    native_unit_of_measurement=UnitOfVolume.CUBIC_METERS,
+                )
+            )
+    return descriptions
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     config_entry: EcocompteurConfigEntry,
@@ -232,7 +266,10 @@ async def async_setup_entry(
 
     async_add_entities(
         EcocompteurSensor(description, coordinator, device_info, entry_id)
-        for description in SENSORS
+        for description in (
+            *SENSORS,
+            *_pulse_sensor_descriptions(coordinator.data["config"]["inputs"]),
+        )
     )
 
 
@@ -297,12 +334,14 @@ class EcocompteurSensor(CoordinatorEntity, SensorEntity):
         config = self._coordinator.data["config"]
         config_idx = self.entity_description.config_idx
 
-        self._attr_name = config["inputs"][config_idx]["label"]
+        self._attr_name = (
+            config["inputs"][config_idx]["label"] + self.entity_description.name_suffix
+        )
         self._attr_available = not config["inputs"][config_idx]["disabled"]
         if self._attr_available:
             key = self.entity_description.key
             values = self._coordinator.data["values"]
-            self._attr_native_value = values[key]
+            self._attr_native_value = values[self.entity_description.value_key or key]
             if key.startswith("circuit"):
                 self._attr_available = self._attr_native_value is not None
         else:
