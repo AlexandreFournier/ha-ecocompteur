@@ -171,8 +171,9 @@ class Ecocompteur:
         r = await self._fetch("data.json")
         raw_text = r.text
 
-        # Correction des entiers avec des zéros en tête
-        corrected_text = re.sub(r":\s*0+([1-9]\d*)", r": \1", raw_text)
+        # Strip leading zeros from integers, keeping one digit so that
+        # all-zero counters such as 000000000 become 0 (see #112)
+        corrected_text = re.sub(r"(:\s*)0+(?=\d)", r"\1", raw_text)
 
         try:
             j = json.loads(corrected_text)
