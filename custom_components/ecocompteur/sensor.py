@@ -327,6 +327,11 @@ class EcocompteurSensor(CoordinatorEntity, SensorEntity):
         self._coordinator = coordinator
         self._attr_device_info = device_info
         self._attr_unique_id = f"{entry_id}_{entity_description.key}"
+        # Inputs disabled on the device are created disabled in Home Assistant
+        inputs = coordinator.data["config"]["inputs"]
+        self._attr_entity_registry_enabled_default = not inputs[
+            entity_description.config_idx
+        ]["disabled"]
         self._update_attrs()
 
     def _update_attrs(self) -> None:

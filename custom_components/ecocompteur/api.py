@@ -231,8 +231,6 @@ class Ecocompteur:
             label = j[f"label_entree_imp{i}"].strip()
             stype = j[f"type_imp_{i}"]
             disabled = bool(j[f"entree_imp{i}_disabled"])
-            if disabled:
-                label = "N/A"
             ret["inputs"].append({"label": label, "type": stype, "disabled": disabled})
         for i in range(1, 6):
             label = f"{j[f'label_entree{i}'].strip()} énergie"
