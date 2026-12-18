@@ -29,7 +29,12 @@ This integration creates the following sensor types:
 - **Power Sensors**: Real-time power consumption for 5 configurable circuits
 - **Circuit Energy Sensors**: The latest cumulative energy readings for the five
   circuits, in kWh, read from `log2.csv` and usable in the Energy dashboard
-- **Pulse Counter Sensors**: Energy tracking for circuits 1-4 and additional utilities
+- **Pulse Counter Sensors** (C1/C2): the sensor type follows the input type set
+  on the device. A water input gives a water sensor (m³). A gas input gives an
+  energy sensor (kWh, converted by the device using its configured ratio) and a
+  "volume" gas sensor (m³). Changing the input type on the device takes effect
+  after reloading the integration.
+- **Radio Sensors** (CIR1-CIR4): readings from the optional radio module
 
 Circuit energy readings follow the device's hourly log and are refreshed at most
 every five minutes. Home Assistant records statistics from the time the sensors

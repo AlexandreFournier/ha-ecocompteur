@@ -39,7 +39,7 @@ def data_json() -> Response:
         "conso_hc_r": 0,
         "conso_hp_r": 0,
         "type_imp_0": 1,
-        "type_imp_1": 1,
+        "type_imp_1": 0,
         "type_imp_2": 1,
         "type_imp_3": 1,
         "type_imp_4": 1,
@@ -56,7 +56,7 @@ def data_json() -> Response:
         "label_entree_imp4": "Climatisation",
         "label_entree_imp5": "Piscine",
         "entree_imp0_disabled": 0,
-        "entree_imp1_disabled": 1,
+        "entree_imp1_disabled": 0,
         "entree_imp2_disabled": 1,
         "entree_imp3_disabled": 1,
         "entree_imp4_disabled": 1,
@@ -77,8 +77,9 @@ def inst_json() -> Response:
         "data5": round(random.uniform(50, 100), 2),  # noqa: S311
         "data6": round(random.uniform(60, 70), 6),  # noqa: S311
         "data6m3": round(random.uniform(60, 70), 6),  # noqa: S311
-        "data7": 0.0,
-        "data7m3": 0.0,
+        # C2 is configured as gas: data7 is energy (kWh), data7m3 is volume (m³)
+        "data7": round(random.uniform(14000, 15000), 6),  # noqa: S311
+        "data7m3": round(random.uniform(1300, 1400), 6),  # noqa: S311
         "heure": now.hour,
         "minute": now.minute,
         "CIR1_Nrj": round(random.uniform(0, 10), 6),  # noqa: S311
