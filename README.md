@@ -36,6 +36,9 @@ This integration creates the following sensor types:
   after reloading the integration.
 - **Radio Sensors** (CIR1-CIR4): readings from the optional radio module
 
+Pulse and radio inputs that are disabled on the device are added to Home
+Assistant as disabled entities. Enable them from the entity settings if needed.
+
 Circuit energy readings follow the device's hourly log and are refreshed at most
 every five minutes. Home Assistant records statistics from the time the sensors
 are added; earlier CSV history is not imported. If the log cannot be read, the
